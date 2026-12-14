@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TEC Nav</title>
+<script>
+// diagnostics: shows any JS error in a red banner on screen
+function banner(t) {
+  var b = document.getElementById('errbar');
+  if (!b) { b = document.createElement('div'); b.id = 'errbar';
+    b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#b00020;color:#fff;font:12px sans-serif;padding:6px 8px;word-break:break-word';
+    document.documentElement.appendChild(b); }
+  b.textContent = t;
+}
+window.addEventListener('error', function (e) { if (e && e.message) banner('Gabim JS: ' + e.message + ' (rreshti ' + e.lineno + ')'); });
+window.addEventListener('unhandledrejection', function (e) { banner('Gabim: ' + ((e.reason && e.reason.message) || e.reason)); });
+</script>
+<style>
+  :root { --bg:#0f1115; --card:#1a1d24; --line:#2a2f3a; --txt:#fff; --dim:#9aa3b2; --acc:#2d7ff9; --warn:#ff9f0a; --bad:#ff453a; --ok:#30d158; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,Roboto,sans-serif; }
+  .screen { position:absolute; inset:0; display:flex; flex-direction:column; }
+  .hidden { display:none !important; }
+  header { padding:14px 14px 8px; }
+  h1 { margin:0 0 10px; font-size:22px; }
+  input[type=search] { width:100%; padding:12px 14px; font-size:17px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--txt); outline:none; }
+  #chips { display:flex; gap:8px; overflow-x:auto; padding:6px 14px 10px; }
+  .chip { flex:none; padding:7px 12px; border-radius:999px; background:var(--card); border:1px solid var(--line); font-size:14px; color:var(--dim); }
+  .chip.on { background:var(--acc); border-color:var(--acc); color:#fff; }
+  #items { flex:1; overflow-y:auto; padding:0 14px 8px; }
+  .item { display:flex; align-items:center; gap:12px; padding:12px; margin-bottom:8px; background:var(--card); border-radius:12px; }
+  .badge { flex:none; min-width:52px; text-align:center; padding:6px 8px; border-radius:8px; background:var(--acc); font-weight:700; font-size:18px; }
+  .item .t { font-size:16px; line-height:1.25; }
+  .item .s { font-size:12px; color:var(--dim); margin-top:2px; }
+  .note { padding:8px 14px calc(10px + env(safe-area-inset-bottom)); font-size:11px; color:var(--dim); border-top:1px solid var(--line); }
+  .msg { padding:20px 14px; color:var(--dim); }
+  #s-dir { padding:14px; }
+  .btn { padding:14px; margin-bottom:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; color:var(--txt); font-size:16px; text-align:left; width:100%; }
+  .back { background:none; border:none; color:var(--acc); font-size:16px; padding:6px 0 12px; text-align:left; }
+  #map { flex:1; min-height:0; background:#222; }
+  #top { position:absolute; top:0; left:0; right:0; z-index:1000; display:flex; align-items:center; gap:10px; padding:calc(8px + env(safe-area-inset-top)) 10px 8px; background:rgba(15,17,21,.88); }
+  #top .back { padding:4px 8px; font-size:22px; }
+  #top .ttl { font-size:15px; line-height:1.2; overflow:hidden; }
+  #panel { background:var(--bg); padding:10px 14px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); transition:padding .18s ease; }
+  #panelToggle { display:flex; width:100%; align-items:center; justify-content:center; gap:8px; margin:0 0 9px; padding:7px 10px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--dim); font-size:13px; font-weight:600; }
+  #panelToggle .chev { font-size:16px; }
+  #s-nav.compact #panel { padding:6px 12px calc(6px + env(safe-area-inset-bottom)); }
+  #s-nav.compact #panelToggle { margin-bottom:5px; padding:4px 8px; }
+  #s-nav.compact #panel .row:nth-of-type(2), #s-nav.compact #status, #s-nav.compact .btns, #s-nav.compact #say { display:none; }
+  #s-nav.compact #panel .row { margin:0; gap:10px; }
+  #s-nav.compact .ico { width:42px; height:42px; font-size:25px; }
+  #s-nav.compact .big { font-size:19px; }
+  #s-nav.compact #map, #s-nav:not(.compact) #map { flex:1 1 auto; }
+  .row { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+  .ico { flex:none; width:46px; height:46px; border-radius:12px; background:var(--card); display:flex; align-items:center; justify-content:center; font-size:28px; }
+  .big { font-size:20px; font-weight:600; line-height:1.15; }
+  .small { font-size:13px; color:var(--dim); }
+  #status { font-size:13px; margin:2px 0 8px; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); font-weight:700; }
+  .btns { display:flex; gap:8px; }
+  .btns button { flex:1; padding:11px 4px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--txt); font-size:14px; }
+  .btns button.on { background:var(--acc); border-color:var(--acc); }
+  #say { font-size:11px; color:var(--dim); margin-top:6px; min-height:14px; }
+</style>
+</head>
+<body>
+
+<div id="s-list" class="screen">
+  <header>
+    <h1>TEC Nav <span style="font-size:13px;color:#9aa3b2">v2</span></h1>
+    <input id="q" type="search" placeholder="Kërko linjën (p.sh. 6, Namur, Gare)" autocomplete="off">
+  </header>
+  <div id="chips"></div>
+  <div id="items"><div class="msg">Duke ngarkuar linjat…</div></div>
+  <div class="note">Të dhënat: LETEC / Belgian Mobility (CC BY 4.0), orari i 08.12.2026. Harta: © OpenStreetMap. Aplikacion jozyrtar.</div>
+</div>
+
+<div id="s-dir" class="screen hidden">
+  <button class="back" id="dirBack">← Kthehu</button>
+  <h1 id="dirTitle"></h1>
+  <div id="dirList"></div>
+</div>
+
+<div id="s-nav" class="screen hidden">
+  <div id="top"><button class="back" id="navBack">←</button><div class="ttl" id="navTitle"></div></div>
+  <div id="map"></div>
+  <div id="panel">
+    <button id="panelToggle" type="button" aria-expanded="false"><span class="chev">⌃</span><span id="panelToggleText">Agrandir la carte</span></button>
+    <div class="row"><div class="ico" id="manIco">⬆</div><div><div class="big" id="manTxt">—</div><div class="small" id="manSub"></div></div></div>
+    <div class="row"><div class="ico">🚏</div><div><div class="big" id="stopTxt">—</div><div class="small" id="stopSub"></div></div></div>
+    <div id="status" class="warn">Po pres GPS…</div>
+    <div class="btns">
+      <button id="bVoice" class="on">🔊 Zëri</button>
+      <button id="bFollow" class="on">📍 Ndiq</button>
+      <button id="bSim">▶ Simulim</button>
+    </div>
+    <div id="say"></div>
+  </div>
+</div>
+
+<script>
+window.__booted = true;
+// ==CORE_START==
+const RAD = Math.PI / 180;
+const EARTH = 6371000;
+
+function hav(la1, lo1, la2, lo2) {
+  const dLa = (la2 - la1) * RAD, dLo = (lo2 - lo1) * RAD;
+  const x = Math.sin(dLa / 2) ** 2 + Math.cos(la1 * RAD) * Math.cos(la2 * RAD) * Math.sin(dLo / 2) ** 2;
+  return 2 * EARTH * Math.asin(Math.sqrt(x));
+}
+function bearing(la1, lo1, la2, lo2) {
+  const y = Math.sin((lo2 - lo1) * RAD) * Math.cos(la2 * RAD);
+  const x = Math.cos(la1 * RAD) * Math.sin(la2 * RAD) - Math.sin(la1 * RAD) * Math.cos(la2 * RAD) * Math.cos((lo2 - lo1) * RAD);
+  return (Math.atan2(y, x) / RAD + 360) % 360;
+}
+function projSeg(pts, i, lat, lon) {
+  const k = Math.cos(lat * RAD);
+  const ax = pts[i][1] * k * 111320, ay = pts[i][0] * 110540;
+  const bx = pts[i + 1][1] * k * 111320, by = pts[i + 1][0] * 110540;
+  const px = lon * k * 111320, py = lat * 110540;
+  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+  let t = L2 ? ((px - ax) * dx + (py - ay) * dy) / L2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return { t, dist: Math.hypot(px - (ax + t * dx), py - (ay + t * dy)) };
+}
+// best segment between along-range [lo, hi], starting at segment index segFrom
+function scanRoute(route, lat, lon, lo, hi, segFrom) {
+  const n = route.pts.length;
+  let best = null;
+  for (let i = segFrom || 0; i < n - 1; i++) {
+    if (route.cum[i + 1] < lo) continue;
+    if (route.cum[i] > hi) break;
+    const r = projSeg(route.pts, i, lat, lon);
+    if (!best || r.dist < best.dist) best = { seg: i, t: r.t, dist: r.dist };
+  }
+  if (best) best.along = route.cum[best.seg] + best.t * (route.cum[best.seg + 1] - route.cum[best.seg]);
+  return best;
+}
+function project(route, lat, lon, hint) {
+  let best = null;
+  if (hint != null) best = scanRoute(route, lat, lon, hint - 300, hint + 2500, 0);
+  if (!best || best.dist > 80) best = scanRoute(route, lat, lon, -1, Infinity, 0);
+  return best;
+}
+function posAt(route, along) {
+  const a = Math.max(0, Math.min(route.total, along));
+  let i = 0;
+  while (i < route.pts.length - 2 && route.cum[i + 1] < a) i++;
+  const len = route.cum[i + 1] - route.cum[i] || 1;
+  const t = (a - route.cum[i]) / len;
+  return [route.pts[i][0] + t * (route.pts[i + 1][0] - route.pts[i][0]),
+          route.pts[i][1] + t * (route.pts[i + 1][1] - route.pts[i][1])];
+}
+function walkIdx(route, i, dir, d) {
+  const n = route.pts.length;
+  let j = i;
+  while (j + dir >= 0 && j + dir < n && Math.abs(route.cum[j] - route.cum[i]) < d) j += dir;
+  return j;
+}
+function findMans(route) {
+  const { pts, cum } = route, n = pts.length, cand = [];
+  for (let i = 1; i < n - 1; i++) {
+    const a = walkIdx(route, i, -1, 20), b = walkIdx(route, i, 1, 20);
+    if (a === i || b === i) continue;
+    const bin = bearing(pts[a][0], pts[a][1], pts[i][0], pts[i][1]);
+    const bout = bearing(pts[i][0], pts[i][1], pts[b][0], pts[b][1]);
+    const d = ((bout - bin + 540) % 360) - 180;
+    if (Math.abs(d) >= 30) cand.push({ i, d });
+  }
+  const mans = [];
+  let k = 0;
+  while (k < cand.length) {
+    let e = k;
+    while (e + 1 < cand.length && cum[cand[e + 1].i] - cum[cand[e].i] <= 40) e++;
+    const first = cand[k].i, last = cand[e].i;
+    const a = walkIdx(route, first, -1, 30), b = walkIdx(route, last, 1, 30);
+    if (a !== first && b !== last) {
+      const bin = bearing(pts[a][0], pts[a][1], pts[first][0], pts[first][1]);
+      const bout = bearing(pts[last][0], pts[last][1], pts[b][0], pts[b][1]);
+      const d = ((bout - bin + 540) % 360) - 180;
+      if (Math.abs(d) >= 35) mans.push({ along: (cum[first] + cum[last]) / 2, delta: d });
+    }
+    k = e + 1;
+  }
+  return mans;
+}
+function buildRoute(p) {
+  const pts = p.shape, cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hav(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]));
+  const route = { pts, cum, total: cum[cum.length - 1], stops: [], mans: [] };
+  let segFrom = 0, prevAlong = 0;
+  for (const s of p.stops) {
+    let pr = scanRoute(route, s[2], s[3], 0, prevAlong + 4000, segFrom);
+    if (!pr || pr.dist > 60) {
+      const far = scanRoute(route, s[2], s[3], 0, Infinity, segFrom);
+      if (far && (!pr || far.dist < pr.dist)) pr = far;
+    }
+    if (!pr) pr = { along: prevAlong, dist: 9999, seg: segFrom };
+    if (pr.along < prevAlong) pr.along = prevAlong;
+    route.stops.push({ id: s[0], name: s[1], lat: s[2], lon: s[3], along: pr.along, off: pr.dist });
+    segFrom = pr.seg;
+    prevAlong = pr.along;
+  }
+  route.mans = findMans(route);
+  return route;
+}
+function manKind(d) {
+  const side = d > 0 ? 'droite' : 'gauche';
+  const sq = d > 0 ? 'djathtas' : 'majtas';
+  const a = Math.abs(d);
+  if (a < 60) return { fr: 'tournez légèrement à ' + side, sq: 'Pak ' + sq, ico: d > 0 ? '↗' : '↖' };
+  if (a < 135) return { fr: 'tournez à ' + side, sq: 'Kthehu ' + sq, ico: d > 0 ? '➡' : '⬅' };
+  return { fr: 'faites demi-tour', sq: 'Kthim U', ico: '↩' };
+}
+function fmtDist(m) {
+  if (m >= 1000) return (m / 1000).toFixed(1).replace('.', ',') + ' km';
+  return Math.round(m / 10) * 10 + ' m';
+}
+function Navigator(route, say) {
+  this.r = route; this.say = say;
+  this.along = null; this.offCount = 0; this.offSpoken = false; this.done = false;
+  this.spoken = new Set();
+}
+Navigator.prototype.update = function (lat, lon) {
+  const r = this.r;
+  const pr = project(r, lat, lon, this.along);
+  this.along = pr.along;
+  if (pr.dist > 60) this.offCount++;
+  else if (pr.dist < 40) { this.offCount = 0; this.offSpoken = false; }
+  const off = this.offCount >= 3;
+  if (off && !this.offSpoken) { this.offSpoken = true; this.say('Vous êtes hors itinéraire.'); }
+
+  let si = r.stops.findIndex(s => s.along >= pr.along - 20);
+  let distStop = null;
+  if (si >= 0) distStop = Math.max(0, r.stops[si].along - pr.along);
+  let mi = r.mans.findIndex(m => m.along > pr.along - 10);
+  let distMan = null, man = null;
+  if (mi >= 0) { man = r.mans[mi]; distMan = Math.max(0, man.along - pr.along); }
+
+  if (!off) {
+    if (si >= 0 && distStop <= 300 && !this.spoken.has('s' + si)) {
+      this.spoken.add('s' + si);
+      this.say('Prochain arrêt : ' + r.stops[si].name);
+    }
+    if (man) {
+      const kind = manKind(man.delta);
+      if (distMan <= 60 && !this.spoken.has('m' + mi + 'b')) {
+        this.spoken.add('m' + mi + 'a'); this.spoken.add('m' + mi + 'b');
+        this.say('Maintenant, ' + kind.fr);
+      } else if (distMan <= 250 && !this.spoken.has('m' + mi + 'a')) {
+        this.spoken.add('m' + mi + 'a');
+        this.say('Dans ' + (Math.round(distMan / 50) * 50) + ' mètres, ' + kind.fr);
+      }
+    }
+    if (!this.done && pr.along >= r.total - 30) { this.done = true; this.say('Vous êtes arrivé au terminus.'); }
+  }
+  return { along: pr.along, dist: pr.dist, off, si, distStop, mi, man, distMan, remaining: r.total - pr.along, done: this.done };
+};
+// ==CORE_END==
+
+// ================= UI =================
+const AGENCIES = { B: 'Brabant Wallon', C: 'Charleroi', H: 'Hainaut', L: 'Liège-Verviers', N: 'Namur-Luxembourg' };
+const VOICE_LANG = 'fr-FR';
+const $ = id => document.getElementById(id);
+let DATA = [], agencyFilter = '', currentLine = null, nav = null, route = null;
+let map = null, routeLayer = null, userMarker = null, nextMarker = null, follow = true, voiceOn = true;
+let watchId = null, simTimer = null, simMode = 0, simAlong = 0;
+
+try { if (localStorage.getItem('voice') === '0') voiceOn = false; } catch (e) {}
+
+function norm(s) { return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+function show(id) { ['s-list', 's-dir', 's-nav'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+
+function speak(t) {
+  $('say').textContent = '🔊 ' + t;
+  if (!voiceOn) return;
+  try { if (window.Android && Android.speak) { Android.speak(t, VOICE_LANG); return; } } catch (e) {}
+  try { const u = new SpeechSynthesisUtterance(t); u.lang = VOICE_LANG; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+
+// ---- line list ----
+function renderChips() {
+  const el = $('chips'); el.innerHTML = '';
+  const all = [['', 'Të gjitha']].concat(Object.entries(AGENCIES));
+  all.forEach(([k, v]) => {
+    const c = document.createElement('div');
+    c.className = 'chip' + (agencyFilter === k ? ' on' : '');
+    c.textContent = v;
+    c.onclick = () => { agencyFilter = k; renderChips(); renderList(); };
+    el.appendChild(c);
+  });
+}
+function renderList() {
+  const q = norm($('q').value.trim());
+  const el = $('items'); el.innerHTML = '';
+  let list = DATA.filter(r => (!agencyFilter || r.agency === agencyFilter) &&
+    (!q || norm(r.short).startsWith(q) || norm(r.short + ' ' + r.long).includes(q)));
+  if (q) {
+    const rk = r => { const sh = norm(r.short); return sh === q ? 0 : (sh.startsWith(q) ? 1 : 2); };
+    list = list.map(r => [rk(r), r]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  }
+  if (!list.length) { el.innerHTML = '<div class="msg">Asnjë linjë nuk u gjet.</div>'; return; }
+  list.slice(0, 150).forEach(r => {
+    const d = document.createElement('div'); d.className = 'item';
+    d.innerHTML = '<div class="badge"></div><div><div class="t"></div><div class="s"></div></div>';
+    d.querySelector('.badge').textContent = r.short;
+    d.querySelector('.t').textContent = r.long;
+    d.querySelector('.s').textContent = 'TEC ' + (AGENCIES[r.agency] || r.agency);
+    d.onclick = () => pickLine(r);
+    el.appendChild(d);
+  });
+  if (list.length > 150) {
+    const m = document.createElement('div'); m.className = 'msg';
+    m.textContent = 'Po shfaqen 150 nga ' + list.length + '. Shkruaj më shumë për ta ngushtuar.';
+    el.appendChild(m);
+  }
+}
+function pickLine(r) {
+  currentLine = r;
+  if (r.patterns.length === 1) { startNav(r, r.patterns[0]); return; }
+  $('dirTitle').textContent = 'Linja ' + r.short + ' — ' + r.long;
+  const el = $('dirList'); el.innerHTML = '';
+  r.patterns.forEach(p => {
+    const b = document.createElement('button'); b.className = 'btn';
+    const a = p.stops[0] ? p.stops[0][1] : '?', z = p.stops.length ? p.stops[p.stops.length - 1][1] : '?';
+    b.textContent = a + '  →  ' + z;
+    b.onclick = () => startNav(r, p);
+    el.appendChild(b);
+  });
+  show('s-dir');
+}
+
+// ---- navigation screen ----
+function ensureMap() {
+  if (map || !window.L) return;
+  map = L.map('map', { zoomControl: false, attributionControl: true });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  map.on('dragstart', () => { follow = false; $('bFollow').classList.remove('on'); });
+}
+function drawMap() {
+  ensureMap();
+  if (!map || !route) return;
+  map.invalidateSize();
+  if (routeLayer) routeLayer.remove();
+  routeLayer = L.layerGroup().addTo(map);
+  const poly = L.polyline(route.pts, { color: '#2d7ff9', weight: 6, opacity: .9 }).addTo(routeLayer);
+  route.stops.forEach(s => L.circleMarker([s.lat, s.lon], { radius: 5, color: '#111', weight: 1, fillColor: '#fff', fillOpacity: 1 })
+    .bindPopup(s.name).addTo(routeLayer));
+  userMarker = L.circleMarker(route.pts[0], { radius: 9, color: '#fff', weight: 3, fillColor: '#ff3b30', fillOpacity: 1 });
+  nextMarker = L.circleMarker(route.pts[0], { radius: 10, color: '#ff9f0a', weight: 4, fillOpacity: 0 });
+  map.fitBounds(poly.getBounds(), { padding: [30, 30] });
+}
+function startNav(line, pattern) {
+  stopAll();
+  route = buildRoute(pattern);
+  nav = new Navigator(route, speak);
+  const first = pattern.stops[0] ? pattern.stops[0][1] : '', last = pattern.stops.length ? pattern.stops[pattern.stops.length - 1][1] : '';
+  $('navTitle').textContent = 'Linja ' + line.short + ' → ' + last;
+  $('manTxt').textContent = '—'; $('manSub').textContent = ''; $('manIco').textContent = '⬆';
+  $('stopTxt').textContent = first; $('stopSub').textContent = 'Stacioni i parë';
+  setStatus('Po pres GPS…', 'warn'); $('say').textContent = '';
+  show('s-nav');
+  drawMap();
+  follow = true; $('bFollow').classList.add('on');
+  startGps();
+}
+function setStatus(t, cls) { const s = $('status'); s.textContent = t; s.className = cls; }
+function onFix(lat, lon, acc) {
+  if (!nav) return;
+  if (acc && acc > 80) { setStatus('GPS i dobët (±' + Math.round(acc) + ' m)', 'warn'); return; }
+  const st = nav.update(lat, lon);
+  if (map && userMarker) {
+    if (!map.hasLayer(userMarker)) userMarker.addTo(map);
+    userMarker.setLatLng([lat, lon]);
+    if (follow) map.setView([lat, lon], Math.max(map.getZoom(), 16), { animate: false });
+  }
+  if (st.man) {
+    const k = manKind(st.man.delta);
+    $('manIco').textContent = k.ico;
+    $('manTxt').textContent = k.sq;
+    $('manSub').textContent = 'pas ' + fmtDist(st.distMan);
+  } else { $('manIco').textContent = '⬆'; $('manTxt').textContent = 'Vazhdo drejt'; $('manSub').textContent = 'deri në terminus'; }
+  if (st.si >= 0) {
+    const s = route.stops[st.si];
+    $('stopTxt').textContent = s.name;
+    $('stopSub').textContent = 'Stacioni i radhës • ' + fmtDist(st.distStop) + ' • ' + (st.si + 1) + '/' + route.stops.length;
+    if (map && nextMarker) { if (!map.hasLayer(nextMarker)) nextMarker.addTo(map); nextMarker.setLatLng([s.lat, s.lon]); }
+  } else { $('stopTxt').textContent = 'Terminusi'; $('stopSub').textContent = ''; }
+  if (st.done) setStatus('Mbërrite në terminus', 'ok');
+  else if (st.off) setStatus('JASHTË RRUGËS (' + Math.round(st.dist) + ' m larg linjës)', 'bad');
+  else setStatus('Në rrugë • mbeten ' + fmtDist(st.remaining), 'ok');
+}
+function startGps() {
+  if (!navigator.geolocation) { setStatus('Ky pajisje s’ka GPS', 'bad'); return; }
+  watchId = navigator.geolocation.watchPosition(
+    p => { if (!simTimer) onFix(p.coords.latitude, p.coords.longitude, p.coords.accuracy); },
+    e => setStatus('GPS: ' + (e.message || 'gabim'), 'bad'),
+    { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
+}
+function stopAll() {
+  if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  if (simTimer) { clearInterval(simTimer); simTimer = null; }
+  simMode = 0; $('bSim').textContent = '▶ Simulim'; $('bSim').classList.remove('on');
+  try { speechSynthesis.cancel(); } catch (e) {}
+}
+// simulation: drives along the route at 12 m/s x speed
+const SIM_SPEEDS = [0, 1, 5, 15];
+function cycleSim() {
+  if (!route) return;
+  simMode = (simMode + 1) % SIM_SPEEDS.length;
+  if (simTimer) { clearInterval(simTimer); simTimer = null; }
+  if (simMode === 0) { $('bSim').textContent = '▶ Simulim'; $('bSim').classList.remov

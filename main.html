@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TEC Nav</title>
+<script>
+// diagnostics: shows any JS error in a red banner on screen
+function banner(t) {
+  var b = document.getElementById('errbar');
+  if (!b) { b = document.createElement('div'); b.id = 'errbar';
+    b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#b00020;color:#fff;font:12px sans-serif;padding:6px 8px;word-break:break-word';
+    document.documentElement.appendChild(b); }
+  b.textContent = t;
+}
+window.addEventListener('error', function (e) { if (e && e.message) banner('Gabim JS: ' + e.message + ' (rreshti ' + e.lineno + ')'); });
+window.addEventListener('unhandledrejection', function (e) { banner('Gabim: ' + ((e.reason && e.reason.message) || e.reason)); });
+</script>
+<style>
+  :root { --bg:#0f1115; --card:#1a1d24; --line:#2a2f3a; --txt:#fff; --dim:#9aa3b2; --acc:#2d7ff9; --warn:#ff9f0a; --bad:#ff453a; --ok:#30d158; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,Roboto,sans-serif; }
+  .screen { position:absolute; inset:0; display:flex; flex-direction:column; }
+  .hidden { display:none !important; }
+  header { padding:14px 14px 8px; }
+  h1 { margin:0 0 10px; font-size:22px; }
+  input[type=search] { width:100%; padding:12px 14px; font-size:17px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--txt); outline:none; }
+  #chips { display:flex; gap:8px; overflow-x:auto; padding:6px 14px 10px; }
+  .chip { flex:none; padding:7px 12px; border-radius:999px; background:var(--card); border:1px solid var(--line); font-size:14px; color:var(--dim); }
+  .chip.on { background:var(--acc); border-color:var(--acc); color:#fff; }
+  #items { flex:1; overflow-y:auto; padding:0 14px 8px; }
+  .item { display:flex; align-items:center; gap:12px; padding:12px; margin-bottom:8px; background:var(--card); border-radius:12px; }
+  .badge { flex:none; min-width:52px; text-align:center; padding:6px 8px; border-radius:8px; background:var(--acc); font-weight:700; font-size:18px; }
+  .item .t { font-size:16px; line-height:1.25; }
+  .item .s { font-size:12px; color:var(--dim); margin-top:2px; }
+  .note { padding:8px 14px calc(10px + env(safe-area-inset-bottom)); font-size:11px; color:var(--dim); border-top:1px solid var(--line); }
+  .msg { padding:20px 14px; color:var(--dim); }
+  #s-dir { padding:14px; }
+  .btn { padding:14px; margin-bottom:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; color:var(--txt); font-size:16px; text-align:left; width:100%; }
+  .back { background:none; border:none; color:var(--acc); font-size:16px; padding:6px 0 12px; text-align:left; }
+  #map { flex:1; min-height:0; background:#222; }
+  #top { position:absolute; top:0; left:0; right:0; z-index:1000; display:flex; align-items:center; gap:10px; padding:calc(8px + env(safe-area-inset-top)) 10px 8px; background:rgba(15,17,21,.88); }
+  #top .back { padding:4px 8px; font-size:22px; }
+  #top .ttl { font-size:15px; line-height:1.2; overflow:hidden; }
+  #panel { background:var(--bg); padding:10px 14px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); transition:padding .18s ease; }
+  #panelToggle { display:flex; width:100%; align-items:center; justify-content:center; gap:8px; margin:0 0 9px; padding:7px 10px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--dim); font-size:13px; font-weight:600; }
+  #panelToggle .chev { font-size:16px; }
+  #s-nav.compact #panel { padding:6px 12px calc(6px + env(safe-area-inset-bottom)); }
+  #s-nav.compact #panelToggle { margin-bottom:5px; padding:4px 8px; }
+  #s-nav.compact #panel .row:nth-of-type(2), #s-nav.compact #status, #s-nav.compact .btns, #s-nav.compact #say { display:none; }
+  #s-nav.compact #panel .row { margin:0; gap:10px; }
+  #s-nav.compact .ico { width:42px; height:42px; font-size:25px; }
+  #s-nav.compact .big { font-size:19px; }
+  #s-nav.compact #map, #s-nav:not(.compact) #map { flex:1 1 auto; }
+  .row { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+  .ico { flex:none; width:46px; height:46px; border-radius:12px; background:var(--card); display:flex; align-items:center; justify-content:center; font-size:28px; }
+  .big { font-size:20px; font-weight:600; line-height:1.15; }
+  .small { font-size:13px; color:var(--dim); }
+  #status { font-size:13px; margin:2px 0 8px; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); font-weight:700; }
+  .btns { display:flex; gap:8px; }
+  .btns button { flex:1; padding:11px 4px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--txt); font-size:14px; }
+  .btns button.on { background:var(--acc); border-color:var(--acc); }
+  #say { font-size:11px; color:var(--dim); margin-top:6px; min-height:14px; }
+</style>
+</head>
+<body>
+
+<div id="s-list" class="screen">
+  <header>
+    <h1>TEC Nav <span style="font-size:13px;color:#9aa3b2">v3</span></h1>
+    <input id="q" type="search" placeholder="Kërko linjën (p.sh. 6, Namur, Gare)" autocomplete="off">
+  </header>
+  <div id="chips"></div>
+  <div id="items"><div class="msg">Duke ngarkuar linjat…</div></div>
+  <div class="note">Të dhënat: LETEC / Belgian Mobility (CC BY 4.0), orari i 08.12.2026. Harta: © OpenStreetMap. Aplikacion jozyrtar.</div>
+</div>
+
+<div id="s-dir" class="screen hidden">
+  <button class="back" id="dirBack">← Kthehu</button>
+  <h1 id="dirTitle"></h1>
+  <div id="dirList"></div>
+</div>
+
+<div id="s-nav" class="screen hidden">
+  <div id="top"><button class="back" id="navBack">←</button><div class="ttl" id="navTitle"></div></div>
+  <div id="map"></div>
+  <div id="panel">
+    <button id="panelToggle" type="button" aria-expanded="false"><span class="chev">⌃</span><span id="panelToggleText">Agrandir la carte</span></button>
+    <div class="row"><div class="ico" id="manIco">⬆</div><div><div class="big" id="manTxt">—</div><div class="small" id="manSub"></div></div></div>
+    <div class="row"><div class="ico">🚏</div><div><div class="big" id="stopTxt">—</div><div class="small" id="stopSub"></div></div></div>
+    <div id="status" class="warn">Po pres GPS…</div>
+    <div class="btns">
+      <button id="bVoice" class="on">🔊 Zëri</button>
+      <button id="bFollow" class="on">📍 Ndiq</button>
+      <button id="bSim">▶ Simulim</button>
+    </div>
+    <div id="say"></div>
+  </div>
+</div>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+<script>
+setTimeout(function () {
+  if (!window.__coreLoaded) banner('core.js mungon ose është i paplotë. Kontrolloje skedarin core.js në repo.');
+  else if (!window.__appLoaded) banner('app.js mungon ose është i paplotë. Kontrolloje skedarin app.js në repo.');
+}, 1500);
+</script>
+</body>
+</html>
