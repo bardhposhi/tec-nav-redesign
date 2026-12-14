@@ -1,0 +1,31 @@
+
+name: Import TEC-NAV project
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project archive
+        run: |
+          test -f tec-nav-redesign.zip
+          mkdir -p /tmp/tec-nav-import
+          unzip -q tec-nav-redesign.zip -d /tmp/tec-nav-import
+          cp -a /tmp/tec-nav-import/tec-nav.-main/. .
+          rm -f tec-nav-redesign.zip
+
+      - name: Commit imported project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Import TEC-NAV redesign project" || echo "No changes to commit"
+          git push
