@@ -1,0 +1,45 @@
+name: Build APK v6
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Base project (steps taken from build3.yml)
+        run: |
+          awk '/- name: Create project files/{f=1;next} f&&/run: \|/{g=1;next} g&&/^      - name:/{exit} g{sub(/^          /,""); print}' .github/workflows/build3.yml > /tmp/base.sh
+          test -s /tmp/base.sh
+          bash /tmp/base.sh
+
+      - name: Apply patches (patch.py, patch2.py, ...)
+        run: |
+          for f in $(ls patch*.py | LC_ALL=C sort); do echo "== $f"; python3 "$f"; done
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Publish APK as release "v6"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk TEC-Nav-v6.apk
+          gh release delete v6 --yes --cleanup-tag || true
+          gh release create v6 TEC-Nav-v6.apk --title "TEC Nav v6" --notes "Build ${{ github.run_number }}"
