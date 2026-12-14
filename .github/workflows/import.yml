@@ -19,7 +19,7 @@ jobs:
           test -f tec-nav-redesign.zip
           mkdir -p /tmp/tec-nav-import
           unzip -q tec-nav-redesign.zip -d /tmp/tec-nav-import
-          cp -a /tmp/tec-nav-import/tec-nav.-main/. .
+          rsync -a --exclude='.github/workflows/' /tmp/tec-nav-import/tec-nav.-main/ .
           rm -f tec-nav-redesign.zip
 
       - name: Commit imported project
