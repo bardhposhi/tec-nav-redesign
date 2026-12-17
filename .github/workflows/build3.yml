@@ -289,7 +289,6 @@ jobs:
           EOF
           cp main.html app/src/main/assets/index.html
           cp core.js app.js rt.js app/src/main/assets/
-          sed -i 's#</body>#<script src="rt.js"></script>\n</body>#; s#>v3<#>v4<#' app/src/main/assets/index.html
           cp "$(ls lines*.json | head -n1)" app/src/main/assets/lines.json
           ls -l app/src/main/assets
 

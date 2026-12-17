@@ -26,12 +26,12 @@
       else if (w === 2) { const n = varint(r).n; fn(f, w, { s: r.p, e: r.p + n }); r.p += n; }
       else if (w === 5) { fn(f, w, r.p); r.p += 4; }
       else if (w === 1) { fn(f, w, r.p); r.p += 8; }
-      else throw new Error('protobuf: tip i panjohur ' + w);
+      else throw new Error('protobuf : type de champ inconnu ' + w);
     }
   }
   function decodeFeed(ab) {
     const buf = new Uint8Array(ab), dv = new DataView(ab);
-    if (buf[0] === 0x7b) throw new Error('përgjigja është JSON, jo protobuf: ' + dec.decode(buf.subarray(0, 80)));
+    if (buf[0] === 0x7b) throw new Error('la réponse est en JSON, pas en protobuf : ' + dec.decode(buf.subarray(0, 80)));
     const str = x => dec.decode(buf.subarray(x.s, x.e));
     const trip = x => { const t = {}; fields(buf, x.s, x.e, (f, w, v) => {
       if (f === 1) t.id = str(v); else if (f === 5) t.route = str(v); else if (f === 6) t.dir = v.n; }); return t; };
@@ -81,7 +81,7 @@
   function delayTxt(d) {
     if (d == null) return '';
     const m = Math.round(d / 60);
-    return m >= 1 ? ' (+' + m + ' min vonesë)' : (m <= -1 ? ' (' + (-m) + ' min përpara)' : ' (në kohë)');
+    return m >= 1 ? ' (+' + m + ' min de retard)' : (m <= -1 ? ' (' + (-m) + ' min d’avance)' : ' (à l’heure)');
   }
   function hhmm(t) { return new Date(t * 1000).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }); }
 
@@ -93,7 +93,7 @@
     if (!live || !apiKey) return;
     lineVehicles().list.forEach(v => {
       const icon = L.divIcon({ className: '', html: '<div style="font-size:24px;line-height:24px">🚌</div>', iconSize: [26, 26], iconAnchor: [13, 13] });
-      const txt = 'Autobusi ' + (v.label || v.id || '') + (v.speed ? ' · ' + Math.round(v.speed * 3.6) + ' km/h' : '');
+      const txt = 'Bus ' + (v.label || v.id || '') + (v.speed ? ' · ' + Math.round(v.speed * 3.6) + ' km/h' : '');
       L.marker([v.lat, v.lon], { icon: icon }).bindPopup(txt).addTo(layer);
     });
   }
@@ -101,28 +101,28 @@
     const a = document.getElementById('rtVeh'), b = document.getElementById('rtEta');
     if (!a || !ctx) return;
     a.style.color = ''; b.textContent = '';
-    if (!live) { a.textContent = '📡 Live i fikur'; return; }
-    if (!apiKey) { a.textContent = '📡 Për kohën reale, shto çelësin API (faqja e parë, 🔑).'; return; }
+    if (!live) { a.textContent = '📡 Données en direct désactivées'; return; }
+    if (!apiKey) { a.textContent = '📡 Ajoutez une clé API dans Paramètres pour les horaires en temps réel.'; return; }
     if (err) { a.textContent = '📡 ' + err; a.style.color = '#ff9f0a'; }
-    else if (!sizes.vp) { a.textContent = '📡 Po pritet feed-i…'; return; }
+    else if (!sizes.vp) { a.textContent = '📡 En attente des données…'; return; }
     else {
       const lv = lineVehicles();
-      a.textContent = '📡 ' + lv.list.length + ' autobusë në linjë' + (lv.mode === 'pos' ? ' (sipas pozicionit)' : '') +
+      a.textContent = '📡 ' + lv.list.length + ' bus sur la ligne' + (lv.mode === 'pos' ? ' (par position)' : '') +
         ' · ' + sizes.vp + ' KB' + (sizes.tu ? ' + ' + sizes.tu + ' KB' : '');
     }
-    if (!tripsLoaded) { b.textContent = '⏱ Orari live po pritet…'; return; }
+    if (!tripsLoaded) { b.textContent = '⏱ En attente des horaires en direct…'; return; }
     const along = nav && nav.along != null ? nav.along : 0;
     const si = route.stops.findIndex(s => s.along >= along - 20);
     if (si < 0) return;
     const e = etaFor(route.stops[si].id);
-    b.textContent = '⏱ ' + route.stops[si].name + ': ' + (e.length ? e.map(x => hhmm(x.t) + delayTxt(x.d)).join(' · ') : 'asnjë kalim së shpejti');
+    b.textContent = '⏱ ' + route.stops[si].name + ' : ' + (e.length ? e.map(x => hhmm(x.t) + delayTxt(x.d)).join(' · ') : 'aucun passage imminent');
   }
 
   // ---------- network ----------
   async function pull(url) {
     const r = await fetch(url, { headers: { 'X-Api-Key': apiKey }, cache: 'no-store' });
     if (!r.ok) {
-      const hint = r.status === 401 || r.status === 403 ? ' (çelësi mungon, është i gabuar ose s’ka abonim)' : (r.status === 429 ? ' (shumë kërkesa)' : '');
+      const hint = r.status === 401 || r.status === 403 ? ' (clé absente, invalide ou abonnement requis)' : (r.status === 429 ? ' (trop de requêtes)' : '');
       throw new Error('HTTP ' + r.status + hint);
     }
     const ab = await r.arrayBuffer();
@@ -168,18 +168,19 @@
   row.id = 'rtRow'; row.innerHTML = '<div id="rtVeh"></div><div id="rtEta"></div>';
   status.parentNode.insertBefore(row, status);
   const bLive = document.createElement('button');
-  bLive.id = 'bLive'; bLive.className = 'on'; bLive.textContent = '📡 Live';
-  bLive.onclick = function () { live = !live; bLive.classList.toggle('on', live); if (live) refresh(); else draw(); render(); };
-  document.querySelector('.btns').appendChild(bLive);
+  bLive.id = 'bLive'; bLive.className = 'on'; bLive.textContent = '📡 Données en direct';
+  bLive.onclick = function () { live = !live; bLive.classList.toggle('on', live); bLive.textContent = live ? '📡 Données en direct' : '⏸ Direct désactivé'; if (live) refresh(); else draw(); render(); };
+  (document.getElementById('rtToggleSlot') || document.querySelector('.btns')).appendChild(bLive);
 
-  const hdr = document.querySelector('#s-list header'), kb = document.createElement('div');
+  const keySlot = document.getElementById('rtKeySlot') || document.querySelector('#s-list header'), kb = document.createElement('div');
   kb.style.cssText = 'margin-top:8px;font-size:13px;color:#9aa3b2';
-  kb.innerHTML = '<span id="rtKeyBtn" style="color:#2d7ff9">🔑 Çelësi API: <b id="rtKeyState"></b></span>' +
-    '<div id="rtKeyForm" style="display:none;margin-top:8px"><input id="rtKeyIn" type="text" autocomplete="off" placeholder="Ngjit çelësin këtu" ' +
+  kb.innerHTML = '<span id="rtKeyBtn" style="color:#2d7ff9">🔑 Clé API : <b id="rtKeyState"></b></span>' +
+    '<div id="rtKeyForm" style="display:none;margin-top:8px"><input id="rtKeyIn" type="text" autocomplete="off" placeholder="Collez votre clé ici" ' +
     'style="width:100%;padding:10px;border-radius:10px;border:1px solid #2a2f3a;background:#1a1d24;color:#fff;font-size:14px">' +
-    '<button id="rtKeySave" style="margin-top:6px;padding:9px 16px;border-radius:10px;border:0;background:#2d7ff9;color:#fff;font-size:14px">Ruaj</button></div>';
-  hdr.appendChild(kb);
-  function keyState() { document.getElementById('rtKeyState').textContent = apiKey ? 'ruajtur (…' + apiKey.slice(-4) + ')' : 'nuk është vendosur'; }
+    '<button id="rtKeySave" style="margin-top:6px;padding:9px 16px;border-radius:10px;border:0;background:#2d7ff9;color:#fff;font-size:14px">Enregistrer</button></div>';
+  keySlot.innerHTML = '';
+  keySlot.appendChild(kb);
+  function keyState() { document.getElementById('rtKeyState').textContent = apiKey ? 'enregistrée (…' + apiKey.slice(-4) + ')' : 'non renseignée'; }
   document.getElementById('rtKeyBtn').onclick = function () {
     const f = document.getElementById('rtKeyForm'); f.style.display = f.style.display === 'none' ? 'block' : 'none';
   };

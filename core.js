@@ -105,11 +105,10 @@ function buildRoute(p) {
 }
 function manKind(d) {
   const side = d > 0 ? 'droite' : 'gauche';
-  const sq = d > 0 ? 'djathtas' : 'majtas';
   const a = Math.abs(d);
-  if (a < 60) return { fr: 'tournez légèrement à ' + side, sq: 'Pak ' + sq, ico: d > 0 ? '↗' : '↖' };
-  if (a < 135) return { fr: 'tournez à ' + side, sq: 'Kthehu ' + sq, ico: d > 0 ? '➡' : '⬅' };
-  return { fr: 'faites demi-tour', sq: 'Kthim U', ico: '↩' };
+  if (a < 60) return { fr: 'tournez légèrement à ' + side, ico: d > 0 ? '↗' : '↖' };
+  if (a < 135) return { fr: 'tournez à ' + side, ico: d > 0 ? '➡' : '⬅' };
+  return { fr: 'faites demi-tour', ico: '↩' };
 }
 function fmtDist(m) {
   if (m >= 1000) return (m / 1000).toFixed(1).replace('.', ',') + ' km';

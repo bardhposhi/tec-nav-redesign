@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sq">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,8 +13,8 @@ function banner(t) {
     document.documentElement.appendChild(b); }
   b.textContent = t;
 }
-window.addEventListener('error', function (e) { if (e && e.message) banner('Gabim JS: ' + e.message + ' (rreshti ' + e.lineno + ')'); });
-window.addEventListener('unhandledrejection', function (e) { banner('Gabim: ' + ((e.reason && e.reason.message) || e.reason)); });
+window.addEventListener('error', function (e) { if (e && e.message) banner('Erreur JavaScript : ' + e.message + ' (ligne ' + e.lineno + ')'); });
+window.addEventListener('unhandledrejection', function (e) { banner('Erreur : ' + ((e.reason && e.reason.message) || e.reason)); });
 </script>
 <style>
   :root {
@@ -33,6 +33,7 @@ window.addEventListener('unhandledrejection', function (e) { banner('Gabim: ' + 
   .brand-title { display:flex; align-items:center; gap:10px; }
   .brand-mark { width:38px; height:38px; border-radius:12px; display:grid; place-items:center; background:var(--acc); color:#fff; box-shadow:0 8px 24px rgba(23,77,103,.16); }
   .brand-mark svg { width:21px; height:21px; }
+  .settings-open { width:38px; height:38px; flex:none; margin-left:auto; display:grid; place-items:center; border:1px solid #314766; border-radius:11px; background:#12213a; color:#42a5ff; font-size:22px; cursor:pointer; }
   h1 { margin:0; font-size:20px; letter-spacing:-.02em; }
   .version { color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
   #q { width:100%; height:54px; padding:0 18px 0 48px; font-size:16px; border-radius:16px; border:1px solid rgba(23,77,103,.10); background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23697586' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='m16 16 4 4'/%3E%3C/svg%3E") 17px center no-repeat; color:var(--ink); outline:none; box-shadow:0 10px 30px rgba(42,62,74,.07); }
@@ -81,6 +82,50 @@ window.addEventListener('unhandledrejection', function (e) { banner('Gabim: ' + 
   .btns button { flex:1; min-height:43px; padding:8px 4px; border-radius:11px; border:1px solid var(--line); background:#fff; color:var(--muted); font-size:12px; font-weight:700; }
   .btns button.on { background:var(--acc); border-color:var(--acc); color:#fff; }
   #say { font-size:11px; color:var(--muted); margin-top:6px; min-height:14px; }
+  #s-nav { background:#08111f; color:#f4f7fc; }
+  #s-nav #top { background:rgba(7,16,30,.96); border-bottom:1px solid #26354d; }
+  #s-nav #top .back { background:#12213a; border-color:#314766; color:#f4f7fc; }
+  #s-nav #top .ttl { color:#f4f7fc; }
+  #s-nav #map { background:#17263a; }
+  #s-nav #panel { position:relative; z-index:500; color:#f5f8ff; background:linear-gradient(160deg,#101d32,#08111f 80%); border-color:#273955; box-shadow:0 -12px 30px rgba(0,0,0,.32); padding-top:9px; }
+  #s-nav #panelToggle { color:#9eb4d1; }
+  #s-nav .ico { background:#102a4b; color:#42a5ff; border:1px solid #234a74; }
+  #s-nav .big { color:#f7f9ff; }
+  #s-nav .small, #s-nav #say { color:#afc5e5; }
+  #s-nav #status { padding:7px 10px; border-radius:9px; background:#101f35; }
+  #s-nav #status.ok { color:#39ee75; background:rgba(0,179,73,.12); }
+  #s-nav #status.warn { color:#ffc928; background:rgba(255,201,40,.10); }
+  #s-nav #status.bad { color:#ff8585; background:rgba(214,75,69,.13); }
+  #s-nav .btns { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  #s-nav .btns button { color:#e7f0ff; background:#12213a; border-color:#314766; }
+  #s-nav .btns button.on { color:#fff; background:#0878f9; border-color:#1685ff; }
+  #s-nav #panelToggle .chev { color:#3da3ff; }
+  #tripProgress { margin:2px 0 10px; }
+  #tripProgress .track { height:6px; background:#53627b; border-radius:99px; overflow:hidden; }
+  #tripProgressFill { width:0; height:100%; background:#20e85b; border-radius:inherit; transition:width .25s ease; }
+  #tripProgressText { display:flex; justify-content:space-between; gap:10px; margin-top:5px; font-size:11px; color:#43ed74; }
+  #navMapTools { position:absolute; z-index:800; top:calc(68px + env(safe-area-inset-top)); left:14px; right:14px; display:flex; justify-content:space-between; pointer-events:none; }
+  #navMapTools button { pointer-events:auto; border:1px solid #33425a; color:#fff; background:rgba(8,17,31,.91); box-shadow:0 6px 18px rgba(0,0,0,.25); }
+  #compass { width:54px; height:54px; display:grid; place-items:center; border:1px solid #33425a; border-radius:50%; color:#f5f8ff; background:rgba(8,17,31,.91); box-shadow:0 6px 18px rgba(0,0,0,.25); font-size:23px; text-align:center; }
+  #mapRecenter { min-width:48px; height:48px; border-radius:15px; font-size:22px; }
+  #s-settings { padding:calc(12px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); gap:12px; overflow-y:auto; color:#f4f7fc; background:radial-gradient(ellipse at 10% 0,#152746 0,#07111f 48%); }
+  #s-settings .settings-head { display:flex; align-items:center; gap:12px; padding:4px 0 10px; }
+  #s-settings .settings-head h1 { font-size:23px; }
+  #s-settings .settings-card { padding:14px; background:linear-gradient(140deg,#17263e,#101a2b); border:1px solid #34455f; border-radius:17px; box-shadow:0 8px 22px rgba(0,0,0,.15); }
+  #s-settings .settings-label { display:flex; align-items:center; gap:10px; margin-bottom:11px; color:#dce8f8; font-size:15px; font-weight:700; }
+  #s-settings .settings-icon { color:#27a5ff; font-size:20px; }
+  #s-settings .settings-copy { color:#aabed9; font-size:12px; line-height:1.5; }
+  #s-settings .settings-option { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px; padding-top:10px; border-top:1px solid #34445c; color:#edf4ff; font-size:14px; }
+  #s-settings .settings-card button { padding:9px 13px; border:1px solid #3c5375; border-radius:10px; color:#eff6ff; background:#14243c; font-weight:700; }
+  #rtKeyBtn { color:#4aaaff !important; }
+  #rtKeyIn { color:#f3f7ff !important; background:#0d182a !important; border-color:#405474 !important; }
+  #rtKeySave { background:#0878f9 !important; color:white !important; }
+  #rtKeyState { color:#a9bfdc; }
+  #s-settings #rtKeyForm { padding:10px; border-radius:12px; background:#0d182a; }
+  #s-settings #rtKeyForm button { background:#0878f9; border:0; }
+  #s-settings #rtRow { color:#a9bfdc; }
+  #s-settings #rtToggleSlot button { width:100%; min-height:42px; margin-top:8px; }
+  #s-settings .settings-footer { margin-top:auto; padding-top:8px; color:#8196b3; font-size:10px; line-height:1.5; }
   @media (hover:hover) {
     .item:hover { transform:translateY(-1px); border-color:#cbd9df; box-shadow:0 10px 24px rgba(36,52,61,.07); }
   }
@@ -110,44 +155,70 @@ window.addEventListener('unhandledrejection', function (e) { banner('Gabim: ' + 
         </div>
         <h1>TEC Nav</h1>
       </div>
-      <span class="version">v3</span>
+      <button class="settings-open" type="button" aria-label="Paramètres" onclick="openSettings('s-list')">⚙</button>
     </div>
-    <input id="q" type="search" placeholder="Kërko linjën (p.sh. 6, Namur, Gare)" autocomplete="off">
+    <input id="q" type="search" placeholder="Rechercher une ligne (ex. 6, Namur, Gare)" autocomplete="off">
   </header>
   <div id="chips"></div>
-  <div id="items"><div class="msg">Duke ngarkuar linjat…</div></div>
-  <div class="note">Të dhënat: LETEC / Belgian Mobility (CC BY 4.0), orari i 08.12.2026. Harta: © OpenStreetMap. Aplikacion jozyrtar.</div>
+  <div id="items"><div class="msg">Chargement des lignes…</div></div>
+  <div class="note">Données : LETEC / Belgian Mobility (CC BY 4.0), horaires du 08.12.2026. Carte : © OpenStreetMap. Application non officielle.</div>
 </div>
 
 <div id="s-dir" class="screen hidden">
-  <button class="back" id="dirBack">← Kthehu</button>
+  <button class="back" id="dirBack">← Retour</button>
   <h1 id="dirTitle"></h1>
   <div id="dirList"></div>
 </div>
 
 <div id="s-nav" class="screen hidden">
-  <div id="top"><button class="back" id="navBack">←</button><div class="ttl" id="navTitle"></div></div>
+  <div id="top"><button class="back" id="navBack" aria-label="Retour">←</button><div class="ttl" id="navTitle"></div><button class="settings-open" type="button" aria-label="Paramètres" onclick="openSettings('s-nav')">⚙</button></div>
   <div id="map"></div>
+  <div id="navMapTools"><div id="compass" aria-hidden="true">▲<small style="display:block;font-size:10px">N</small></div><button id="mapRecenter" type="button" aria-label="Recentrer la carte">◎</button></div>
   <div id="panel">
     <button id="panelToggle" type="button" aria-expanded="false"><span class="chev">⌃</span><span id="panelToggleText">Agrandir la carte</span></button>
     <div class="row"><div class="ico" id="manIco">⬆</div><div><div class="big" id="manTxt">—</div><div class="small" id="manSub"></div></div></div>
     <div class="row"><div class="ico">🚏</div><div><div class="big" id="stopTxt">—</div><div class="small" id="stopSub"></div></div></div>
-    <div id="status" class="warn">Po pres GPS…</div>
+    <div id="status" class="warn">Recherche du signal GPS…</div>
+    <div id="tripProgress"><div class="track"><div id="tripProgressFill"></div></div><div id="tripProgressText"><span id="tripRemaining">Sur l’itinéraire</span><span id="tripDistance">—</span></div></div>
     <div class="btns">
-      <button id="bVoice" class="on">🔊 Zëri</button>
-      <button id="bFollow" class="on">📍 Ndiq</button>
-      <button id="bSim">▶ Simulim</button>
+      <button id="bVoice" class="on">🔊 Voix</button>
+      <button id="bFollow" class="on">📍 Suivre</button>
+      <button id="bSim">▶ Simulation</button>
     </div>
     <div id="say"></div>
   </div>
 </div>
 
+<div id="s-settings" class="screen hidden">
+  <div class="settings-head"><button class="back" id="settingsBack" type="button">← Retour</button><span class="settings-icon">⚙</span><h1>Paramètres</h1></div>
+  <section class="settings-card">
+    <div class="settings-label"><span class="settings-icon">🔑</span> Clé API (temps réel)</div>
+    <div id="rtKeySlot"><div class="settings-copy">Chargement des paramètres…</div></div>
+  </section>
+  <section class="settings-card">
+    <div class="settings-label"><span class="settings-icon">🔊</span> Guidage vocal</div>
+    <div class="settings-copy">Les annonces vocales indiquent les changements de direction et le prochain arrêt.</div>
+    <div class="settings-option"><span>Alertes vocales</span><button id="settingsVoice" type="button">Activées</button></div>
+  </section>
+  <section class="settings-card">
+    <div class="settings-label"><span class="settings-icon">📡</span> Données en temps réel</div>
+    <div class="settings-copy">Positions des bus et heures de passage estimées, avec une clé API.</div>
+    <div id="rtToggleSlot"></div>
+  </section>
+  <section class="settings-card">
+    <div class="settings-label"><span class="settings-icon">🗺</span> Données des lignes</div>
+    <div class="settings-copy"><strong>LETEC GTFS</strong><br>Données de transport public • OpenStreetMap<br>Application non officielle.</div>
+  </section>
+  <div class="settings-footer">TEC Nav · Le guidage utilise le GPS de l’appareil. La carte et les services en direct nécessitent une connexion Internet.</div>
+</div>
+
 <script src="core.js"></script>
 <script src="app.js"></script>
+<script src="rt.js"></script>
 <script>
 setTimeout(function () {
-  if (!window.__coreLoaded) banner('core.js mungon ose është i paplotë. Kontrolloje skedarin core.js në repo.');
-  else if (!window.__appLoaded) banner('app.js mungon ose është i paplotë. Kontrolloje skedarin app.js në repo.');
+  if (!window.__coreLoaded) banner('core.js est absent ou incomplet. Vérifiez le fichier dans le dépôt.');
+  else if (!window.__appLoaded) banner('app.js est absent ou incomplet. Vérifiez le fichier dans le dépôt.');
 }, 1500);
 </script>
 </body>
