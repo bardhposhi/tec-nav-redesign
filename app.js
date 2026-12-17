@@ -9,6 +9,10 @@ let watchId = null, simTimer = null, simMode = 0, simAlong = 0;
 try { if (localStorage.getItem('voice') === '0') voiceOn = false; } catch (e) {}
 
 function norm(s) { return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+function regionOf(r) {
+  const match = String(r.id || '').match(/:(B|C|H|L|N)\w+/);
+  return match ? match[1] : '';
+}
 function show(id) { ['s-list', 's-dir', 's-nav'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
 function setPanelCompact(compact) {
   $('s-nav').classList.toggle('compact', compact);
@@ -41,7 +45,7 @@ function renderChips() {
 function renderList() {
   const q = norm($('q').value.trim());
   const el = $('items'); el.innerHTML = '';
-  let list = DATA.filter(r => (!agencyFilter || r.agency === agencyFilter) &&
+  let list = DATA.filter(r => (!agencyFilter || regionOf(r) === agencyFilter) &&
     (!q || norm(r.short).startsWith(q) || norm(r.short + ' ' + r.long).includes(q)));
   if (q) {
     const rk = r => { const sh = norm(r.short); return sh === q ? 0 : (sh.startsWith(q) ? 1 : 2); };
@@ -53,7 +57,7 @@ function renderList() {
     d.innerHTML = '<div class="badge"></div><div><div class="t"></div><div class="s"></div></div>';
     d.querySelector('.badge').textContent = r.short;
     d.querySelector('.t').textContent = r.long;
-    d.querySelector('.s').textContent = 'TEC ' + (AGENCIES[r.agency] || r.agency);
+    d.querySelector('.s').textContent = AGENCIES[regionOf(r)] ? 'TEC · ' + AGENCIES[regionOf(r)] : 'TEC';
     d.onclick = () => pickLine(r);
     el.appendChild(d);
   });
