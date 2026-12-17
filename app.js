@@ -203,6 +203,8 @@ $('q').addEventListener('input', renderList);
 $('dirBack').onclick = () => show('s-list');
 $('settingsBack').onclick = () => show(settingsReturnTo);
 $('settingsVoice').onclick = () => $('bVoice').click();
+$('zoomIn').onclick = () => { if (map) map.zoomIn(); };
+$('zoomOut').onclick = () => { if (map) map.zoomOut(); };
 $('mapRecenter').onclick = () => {
   if (map && userMarker && map.hasLayer(userMarker)) map.setView(userMarker.getLatLng(), Math.max(map.getZoom(), 16));
   else if (map && routeLayer) map.fitBounds(routeLayer.getBounds(), { padding: [30, 30] });
@@ -253,7 +255,10 @@ function loadLeaflet() {
   const sc = document.createElement('script');
   sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';
   sc.onload = () => { if (!$('s-nav').classList.contains('hidden')) drawMap(); };
-  sc.onerror = () => { $('map').textContent = 'Carte indisponible (vérifiez votre connexion). Le guidage vocal reste disponible.'; $('map').style.padding = '70px 14px'; };
+  sc.onerror = () => {
+    $('map').classList.add('map-error');
+    $('map').textContent = 'Carte indisponible. Connectez-vous à Internet pour afficher l’itinéraire sur la carte.';
+  };
   document.head.appendChild(sc);
 }
 loadData();
